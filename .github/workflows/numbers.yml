@@ -1,0 +1,89 @@
+# The files of https://github.com/ogasurfproject-jpg/yoriai/blob/main/pieces/README.md for all 240 answers: each machine gives its answers once more with the
+# model's file from its maker, compares everything with records/pieces-2/council.json of the yoriai repository, and only then puts the files into the release
+# of this one. Started by hand. Started again, it does only what is not there yet.
+name: numbers
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "The commit of ogasurfproject-jpg/yoriai whose council.json and programs are used"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: numbers
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          for x in "ministral:Ministral 3 3B" "granite:Granite 4.2 3B" "qwen3:Qwen3 4B" "gemma:Gemma 4 E2B"; do
+            tag="following-60-en-${x%%:*}"
+            gh release view "$tag" --json tagName || gh release create "$tag" --title "${x#*:}: the numbers of its 60 answers" --notes-file RELEASE.md
+          done
+  shard:
+    needs: release
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        model: [ministral-3-3b-q4_k_m, granite-4.2-3b-q4_k_m, qwen3-4b-q4_k_m, gemma-4-e2b-qat-q4_0]
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    env:
+      MODEL: ${{ matrix.model }}
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: numbers
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ogasurfproject-jpg/yoriai
+          ref: ${{ inputs.commit }}
+          path: yoriai
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - run: |
+          gh release view "following-60-en-${MODEL%%-*}" --json assets --jq '.assets[] | select(.state == "uploaded") | "\(.name) \(.size)"' > have.txt
+          node yoriai/pieces/numbers.mjs "$MODEL" "$SHARD/4" work have.txt "$PWD/numbers/put.sh"
+  whole:
+    needs: shard
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ogasurfproject-jpg/yoriai
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.24.0
+      - name: Every file is there with its size, and 100 pieces come out as a reader does them
+        run: |
+          for judge in ministral granite qwen3 gemma; do
+            gh release view "following-60-en-$judge" --json assets --jq ".assets[] | select(.state == \"uploaded\") | \"following-60-en-$judge \(.name) \(.size)\""
+          done | sort > have.txt
+          node pieces/numbers.mjs --names | sort > want.txt
+          missing=0; while read -r release name size; do grep -qE "^$release ${name//./\\.} ${size:-[0-9]+}\$" have.txt || { echo "missing: $name"; missing=$((missing + 1)); }; done < want.txt
+          echo "::notice title=numbers::$(wc -l < want.txt) files wanted, $missing missing"; [ "$missing" = 0 ]
+          node pieces/any.mjs 100 | tee said.txt; tail -1 said.txt | sed 's/^/::notice title=pieces::/'

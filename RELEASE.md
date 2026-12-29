@@ -1,0 +1,3 @@
+The numbers that an open model wrote on its way to 60 signed answers, about a gigabyte for each. Nobody has to fetch them whole: a piece needs 1 to 4 MB, and the programs of [yoriai](https://github.com/ogasurfproject-jpg/yoriai/tree/main/pieces) take only that, do the piece again and compare every bit.
+
+The fingerprint of every block was published before these files, in [`records/pieces-2/council.json`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/pieces-2) of the yoriai repository. What the files are, and how to use them: [README](https://github.com/ogasurfproject-jpg/yoriai-numbers#readme).
