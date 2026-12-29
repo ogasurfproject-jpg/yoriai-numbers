@@ -4,7 +4,7 @@ Four open AI models answered sixty questions each, inside locked machines that s
 ([yoriai, `records/chain-1/`](https://github.com/ogasurfproject-jpg/yoriai/tree/main/records/chain-1)). Every one of the answers is cut into pieces that a phone can calculate again.
 
 A piece starts from numbers that the model wrote on its way to the answer. Those numbers are here, in the files of [four releases](https://github.com/ogasurfproject-jpg/yoriai-numbers/releases), one for each model:
-about a gigabyte for each answer. They arrive answer by answer, over a day or so from the end of December 2026. Nobody has to fetch them whole. A piece needs 1 to 4 MB of them. With Node.js 20 or later:
+about a gigabyte for each answer. Nobody has to fetch them whole. A piece needs 1 to 4 MB of them. A phone can do one in its browser: open <https://pieces.yoriai-ai.com/all> and press the button. With Node.js 20 or later:
 
 ```
 git clone --depth 1 https://github.com/ogasurfproject-jpg/yoriai && cd yoriai
@@ -12,7 +12,7 @@ node pieces/remote.mjs 10 --any               ten pieces, drawn on your computer
 node pieces/remote.mjs 5 --of granite/F07     five pieces of one answer
 ```
 
-The `yoriai` package on npm does the same from version 0.16.22 on: `npx yoriai pieces 10 --any`.
+The `yoriai` package on npm does the same from version 0.16.24 on: `npx yoriai pieces 10 --any`.
 
 ## You do not have to trust these files
 
